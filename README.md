@@ -42,12 +42,6 @@ sScreenShotBaseName=ScreenShot
 With a full path there, the thumbnail overwrites the picture and the loading-screen texture
 lands in the wrong folder.
 
-## Known issues
-
-- A save made while Mal0 is mid-selfie or mid-stare can load with her stuck in "hands off: held
-  by another mod" (her log says so). Select her in the console and type `setrestrained 0`. This
-  comes from Mal0 herself, not the patch.
-
 ## Building
 
 GitHub Actions builds it (`Build` workflow, run by hand or by pushing a `v*` tag). CommonLibSSE-NG
