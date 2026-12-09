@@ -1,0 +1,115 @@
+# Address map: Mal0.dll 4.20.0 picture renderer, 1.6.1170 → 1.5.97
+
+Mal0.dll (UBE Mal0 Follower, Nexus 199596) resolves engine addresses through one Address Library lookup
+(`call 0x15e320` in the DLL, `mov edx, <id>` just before it). Some calls pick an SE or AE ID at
+runtime (CommonLib `RELOCATION_ID` / `VariantID`); those already work on 1.5.97. The ones below are
+AE-only immediates, used by the picture / live camera part (`cctv_live`), which the DLL switches
+off on anything but 1.6.1170.
+
+The patcher rewrites each AE immediate **at its call site** (not globally: some SE IDs also appear
+in the DLL on purpose).
+
+## Mapped by hand and checked in 1.5.97 code
+
+Checked against a memory dump of the running 1.5.97 game (the exe on disk is Steam-DRM encrypted).
+
+| Use in Mal0.dll | AE ID | SE ID | Check |
+|---|---|---|---|
+| Frame hook: call to `Main::Draw` at +0x11D | 36558 | 35559 | `E8` at 35559+0x11D lands on 35560 (`Main::Draw`) |
+| `Main::Draw` (compared with the call target) | 36559 | 35560 | se_ae.csv, confidence 3 |
+| Water stage: `jmp` at +0x23 | 106580 | 99935 | `E9` at +0x23 → 99939 |
+| Water stage: `call` at +0x18 (BSShaderAccumulator vfunc 43) | 106582 | 99937 | `E8` at +0x18 → 99939 |
+| Water stage target | 106584 | 99939 | target of both above |
+| NiCamera function called on the picture camera | 70641 | 69271 | sizes 0x460/0x490, neighbours 0x30, 0x1b0 match |
+| BSLight function | 108278 | 101291 | size 0x1d0 both; neighbours at constant ID offset 13 |
+| `BSGraphics::State::useEarlyZ` (byte) | 411494 | 525013 | AE State+0x59, SE State+0x55 (CommonLib `GetUseEarlyZ`) |
+
+## Renderer state block (RendererShadowState)
+
+AE 388819.. = SE 524773.. (ID + 135954), identical field offsets in both.
+
+| AE ID | SE ID | Offset |
+|---|---|---|
+| 388819 | 524773 | +0x00 |
+| 388820 | 524774 | +0x04 |
+| 388822 | 524776 | +0x0C |
+| 388823 | 524777 | +0x10 |
+| 388824 | 524778 | +0x14 |
+| 388840 | 524794 | +0x88 |
+| 388841 | 524795 | +0x8C |
+| 388845 | 524799 | +0x9C |
+
+## From the public SE↔AE table / CommonLib pairs
+
+| AE ID | SE ID | What |
+|---|---|---|
+| 38054 | 37026 | `Actor::ModifyAnimationUpdateData` (hooked) |
+| 77240 | 75455 | Renderer function |
+| 77247 | 75462 | Renderer function |
+| 77258 | 75472 | Renderer function |
+| 77453 | 75654 | Renderer function |
+| 77454 | 75647 | RenderTargetManager function |
+| 106436 | 99789 | Renderer function |
+| 106516 | 99871 | `BSLightingShaderProperty::GetRenderPasses` (hooked) |
+| 106564 | 99920 | BSShaderAccumulator function |
+| 106919 | 100211 | BSCullingProcess function |
+| 106921 | 100213 | BSCullingProcess function |
+| 107362 | 100601 | `BSWaterShader::SetupTechnique` (hooked) |
+| 390951 | 513211 | ShadowSceneNode array |
+| 411393 | 524907 | Renderer singleton |
+| 411451 | 524970 | RenderTargetManager singleton |
+| 414660 | 527731 | ImageSpaceManager singleton |
+
+IDs 208965/208967/254668/255404/263373/263374 in the DLL come from runtime SE/AE pairs (vtables)
+and need no change.
+
+## Version gates to skip
+
+- `"game version {} - the live feeds are made for 1.6.1170 only: OFF"` (InstallHook, ~0x14f685)
+- `"the picture could not be taken (that needs game 1.6.1170)"` (selfie side, ~0x9776e)
+
+## IDs built in memory (`mov qword [rsp+x], imm32`, then CommonLib's REL::ID helper)
+
+These don't go through `mov edx, imm32`. A sweep of every instruction form and of the data
+sections found no others.
+
+| Instruction at | AE ID | SE ID | What |
+|---|---|---|---|
+| 0x14067C | 388819 | 524773 | renderer shadow state |
+| 0x14BA2C | 390951 | 513211 | ShadowSceneNode array (picture render) |
+| 0x14BAE8 | 390951 | 513211 | ShadowSceneNode array |
+
+## Vtable lookups (AE-only immediates in the renderer)
+
+| AE ID | SE ID | What |
+|---|---|---|
+| 254668 | 304424 | `BSLightingShaderProperty` vtable |
+| 255404 | 305798 | `BSLight` vtable |
+
+## Renderer field offsets (1.6.1130 layout → 1.5.97)
+
+1.6.1130 appended two render targets (indices unchanged), so everything in `BSGraphics::Renderer`
+after the render-target array sits 0x60 further in (CommonLib: `depthStencils` SE 0x1FB8, AE1130
+0x2018). Found by surveying every non-stack displacement 0x1FB8..0x2A00 in Mal0.dll.
+
+| disp32 at | AE | SE | Instruction |
+|---|---|---|---|
+| 0x13F9B8 | 0x2020 | 0x1FC0 | `mov rax, [rax+rbx+0x2020]` (helper the picture render checks) |
+| 0x1423F3 | 0x2020 | 0x1FC0 | `mov rcx, [rax+rbx+0x2020]` |
+| 0x1487AE | 0x2020 | 0x1FC0 | `mov rdx, [rax+rbx+0x2020]` |
+| 0x1494C4 | 0x2020 | 0x1FC0 | `mov rdx, [rax+rbx+0x2020]` |
+| 0x14E202 | 0x2018 | 0x1FB8 | `mov rdi, [rax+0x2018]` |
+| 0x14E68E | 0x2440 | 0x23E0 | `mov r13, [rax+0x2440]` |
+
+`RenderTargetManager` also changed at 1.6.1130 (depth-stencil properties 0xC78 → 0xCB0), but
+Mal0.dll only passes it as `this` to the game's own functions, so nothing to patch there.
+
+## Open risk
+
+Structure offsets compiled into the DLL's renderer code. Among rendering classes CommonLib only marks
+`BSGraphics::State` as differing between SE and AE; no full offset survey has been done.
+
+## Sources
+
+- SE/AE ID table and offsets: https://github.com/alandtse/skyrim_vr_address_library (`se_ae.csv`, `offsets-1-5-97-0.csv`, `offsets-1-6-1170.0.csv`)
+- AE function names: https://github.com/meh321/AddressLibraryDatabase (`skyrimae.rename`)
