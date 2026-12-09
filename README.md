@@ -32,7 +32,9 @@ was checked.
 
 Install the archive with your mod manager; load order doesn't matter.
 
-Her picture writer needs the game's screenshot name to be a plain name, not a full path. In
+Mal0's own picture writer needs the game's screenshot name to be a plain name, not a full path.
+This comes from Mal0.dll, not this patch: the patch only switches her renderer on and doesn't
+touch how she names or saves files. In
 `Documents\My Games\Skyrim Special Edition\Skyrim.ini`, under `[Display]`, use:
 
 ```
