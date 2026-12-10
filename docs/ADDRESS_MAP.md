@@ -1,4 +1,7 @@
-# Address map: Mal0.dll 4.20.0 picture renderer, 1.6.1170 → 1.5.97
+# Address map: Mal0.dll picture renderer, 1.6.1170 → 1.5.97
+
+All RVAs below are as in Mal0.dll **4.20.0**. Later builds are listed at the end with how their
+addresses differ.
 
 Mal0.dll (UBE Mal0 Follower, Nexus 199596) resolves engine addresses through one Address Library lookup
 (`call 0x15e320` in the DLL, `mov edx, <id>` just before it). Some calls pick an SE or AE ID at
@@ -113,3 +116,16 @@ Structure offsets compiled into the DLL's renderer code. Among rendering classes
 
 - SE/AE ID table and offsets: https://github.com/alandtse/skyrim_vr_address_library (`se_ae.csv`, `offsets-1-5-97-0.csv`, `offsets-1-6-1170.0.csv`)
 - AE function names: https://github.com/meh321/AddressLibraryDatabase (`skyrimae.rename`)
+
+## Supported builds
+
+| Build | TimeDateStamp | sha256 (start) | Code shift | Off flag | Init-ran marker |
+|---|---|---|---|---|---|
+| 4.20.0 | 0x6B16F1FF | 824d0487 | +0x000 | 0x28EE9D | 0x27D240 |
+| 4.24.0 | 0x6B1A124B | 3711ac0c | +0x340 | 0x28EE4D | 0x27D200 |
+
+4.24.0: the renderer region (0x13F000..0x150200 in 4.20.0) is the same code moved by +0x340: the
+same 85 Address Library IDs in the same order, the same renderer offsets, and instruction-for-
+instruction identical apart from rip-relative and branch displacements and one switch jump table.
+Only its data moved separately (the off flag and the init-ran marker above). Every patch site and
+check was verified against both files before release.

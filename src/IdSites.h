@@ -1,4 +1,4 @@
-// Generated from the call-site survey of Mal0.dll 4.20.0 (see docs/ADDRESS_MAP.md).
+// Generated from the call-site survey of Mal0.dll 4.20.0 (RVAs as in 4.20.0; later builds add their code shift, see main.cpp kBuilds).
 // Each entry: RVA of a `mov edx, imm32` (BA xx xx xx xx) that feeds an Address Library lookup,
 // the 1.6.1170 ID it holds, and the 1.5.97 ID to write instead.
 #pragma once

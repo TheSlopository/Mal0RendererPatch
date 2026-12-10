@@ -13,10 +13,10 @@ At startup it patches Mal0.dll **in memory**: each Address Library ID that exist
 1.6.1170 is rewritten to its 1.5.97 equivalent, a few renderer field offsets are moved to the
 1.5.97 layout, and the renderer is switched on. Mal0.dll on disk is never changed.
 
-It checks everything first. If the game isn't 1.5.97, or the loaded Mal0.dll isn't the exact
-build it was made for, it changes nothing and says why in its log
-(`Documents\My Games\Skyrim Special Edition\SKSE\Mal0RendererPatch.log`). An update to Mal0.dll
-therefore needs a new version of this patch.
+It checks everything first. If the game isn't 1.5.97, or the loaded Mal0.dll isn't one of the exact
+builds it supports, it changes nothing and says why in its log
+(`Documents\My Games\Skyrim Special Edition\SKSE\Mal0RendererPatch.log`). Each new Mal0.dll
+build therefore needs a new version of this patch.
 
 [docs/ADDRESS_MAP.md](docs/ADDRESS_MAP.md) lists every patched address, its 1.5.97 match and how it
 was checked.
@@ -26,7 +26,7 @@ was checked.
 - Skyrim SE 1.5.97
 - SKSE64
 - Address Library for SKSE Plugins
-- UBE Mal0 Follower with Mal0.dll 4.20.0
+- UBE Mal0 Follower with Mal0.dll 4.20.0 or 4.24.0
 
 ## Install
 
