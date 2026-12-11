@@ -119,13 +119,33 @@ Structure offsets compiled into the DLL's renderer code. Among rendering classes
 
 ## Supported builds
 
-| Build | TimeDateStamp | sha256 (start) | Code shift | Off flag | Init-ran marker |
-|---|---|---|---|---|---|
-| 4.20.0 | 0x6B16F1FF | 824d0487 | +0x000 | 0x28EE9D | 0x27D240 |
-| 4.24.0 | 0x6B1A124B | 3711ac0c | +0x340 | 0x28EE4D | 0x27D200 |
+| Build | TimeDateStamp | sha256 (start) | Sites | Off flag | Init-ran marker | InstallHook |
+|---|---|---|---|---|---|---|
+| 4.20.0 | 0x6B16F1FF | 824d0487 | `IdSites.h` | 0x28EE9D | 0x27D240 | 0x14E870 |
+| 4.24.0 | 0x6B1A124B | 3711ac0c | `IdSites.h` +0x340 | 0x28EE4D | 0x27D200 | 0x14EBB0 |
+| 4.25.0 | 0x6B1B48D1 | 2e33f8da | `IdSites425.h` | 0x29491E | 0x282250 | 0x151D80 |
 
-4.24.0: the renderer region (0x13F000..0x150200 in 4.20.0) is the same code moved by +0x340: the
+**4.24.0**: the renderer region (0x13F000..0x150200 in 4.20.0) is the same code moved by +0x340: the
 same 85 Address Library IDs in the same order, the same renderer offsets, and instruction-for-
 instruction identical apart from rip-relative and branch displacements and one switch jump table.
-Only its data moved separately (the off flag and the init-ran marker above). Every patch site and
-check was verified against both files before release.
+
+**4.25.0**: the renderer changed (it now holds an upscaler's dynamic resolution off while it takes a
+picture), so it was surveyed afresh with the same method:
+
+- the same 82 direct ID sites, plus 6 new ones for three `BSGraphics::State` fields, all
+  1.6.1170-only and absent from the public SE/AE table, mapped by the State layout (CommonLib:
+  State singleton SE 524998 / AE 411479; the two tables line up entry for entry around them):
+
+| AE ID | SE ID | Field | AE / SE offset in State |
+|---|---|---|---|
+| 411505 | 525023 | `dynamicResolutionWidthRatio` | 0x104 / 0xFC |
+| 411506 | 525024 | `dynamicResolutionHeightRatio` | 0x108 / 0x100 |
+| 411509 | 525027 | `dynamicResolutionLock` | 0x118 / 0x110 |
+
+- the 3 stored IDs; two of them are now built as `mov qword [rbp-0x58], imm32` (48 C7 45 A8,
+  imm32 at +4) instead of the `[rsp+x]` form;
+- the same 6 renderer offsets (a fresh survey of every non-stack displacement 0x1FB8..0x2A00);
+- a sweep of every ID-sized immediate in the whole DLL against 4.20.0: every other new value is a
+  runtime SE/AE pair, a format-argument constant or data read as code.
+
+Every patch site and check was verified against each file before release.

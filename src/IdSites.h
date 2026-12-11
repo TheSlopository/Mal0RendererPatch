@@ -1,4 +1,5 @@
-// Generated from the call-site survey of Mal0.dll 4.20.0 (RVAs as in 4.20.0; later builds add their code shift, see main.cpp kBuilds).
+// Patch sites surveyed in Mal0.dll 4.20.0 (also used for 4.24.0, whose code is the same moved by +0x340;
+// see main.cpp kBuilds). 4.25.0 has its own survey in IdSites425.h.
 // Each entry: RVA of a `mov edx, imm32` (BA xx xx xx xx) that feeds an Address Library lookup,
 // the 1.6.1170 ID it holds, and the 1.5.97 ID to write instead.
 #pragma once
@@ -15,7 +16,7 @@ namespace Mal0RP
 		std::uint32_t se;
 	};
 
-	inline constexpr std::array<IdSite, 82> kIdSites{ {
+	inline constexpr std::array<IdSite, 82> kIdSites420{ {
 		{ 0x13F8D7, 411393, 524907 },
 		{ 0x13F90D, 411393, 524907 },
 		{ 0x13F95D, 411393, 524907 },
@@ -111,7 +112,7 @@ namespace Mal0RP
 		std::uint32_t se;
 	};
 
-	inline constexpr std::array<OffsetSite, 6> kOffsetSites{ {
+	inline constexpr std::array<OffsetSite, 6> kOffsetSites420{ {
 		{ 0x13F9B8, 0x2020, 0x1FC0 },  // mov rax, [rax+rbx+depthStencils[0] + 8]
 		{ 0x1423F3, 0x2020, 0x1FC0 },  // mov rcx, [rax+rbx+...]
 		{ 0x1487AE, 0x2020, 0x1FC0 },  // mov rdx, [rax+rbx+...]
@@ -121,11 +122,19 @@ namespace Mal0RP
 	} };
 
 	// IDs built in memory for CommonLib's REL::ID helper: `mov qword ptr [rsp+disp8], imm32`
-	// (48 C7 44 24 xx imm32), then `lea rcx, [rsp+disp8]; call`. Each entry: RVA of the instruction,
-	// the 1.6.1170 ID, the 1.5.97 ID; the imm32 sits at +5.
-	inline constexpr std::array<IdSite, 3> kStoredIdSites{ {
-		{ 0x14067C, 388819, 524773 },  // renderer shadow state
-		{ 0x14BA2C, 390951, 513211 },  // ShadowSceneNode array (the picture render; faulted in dev.5)
-		{ 0x14BAE8, 390951, 513211 },  // ShadowSceneNode array
+	// (48 C7 44 24 xx imm32, imm32 at +5) or, from 4.25.0 also `mov qword ptr [rbp+disp8], imm32`
+	// (48 C7 45 xx imm32, imm32 at +4), then `lea rcx, [...]; call`.
+	struct StoredIdSite
+	{
+		std::uint32_t rva;
+		std::uint32_t immAt;  // offset of the imm32 inside the instruction
+		std::uint32_t ae;
+		std::uint32_t se;
+	};
+
+	inline constexpr std::array<StoredIdSite, 3> kStoredIdSites420{ {
+		{ 0x14067C, 5, 388819, 524773 },  // renderer shadow state
+		{ 0x14BA2C, 5, 390951, 513211 },  // ShadowSceneNode array (the picture render)
+		{ 0x14BAE8, 5, 390951, 513211 },  // ShadowSceneNode array
 	} };
 }
