@@ -183,7 +183,7 @@ namespace Mal0RP
 			}
 
 			std::size_t written = 0;
-			for (const auto& s : a_build.ids) {
+			for (const auto& s : build->ids) {
 				if (!Win::Write(base + s.rva + shift + 1, &s.se, sizeof(s.se))) {
 					logger::critical("could not write Mal0.dll+{:X} after {} of {} sites - its renderer stays off", s.rva + shift, written, build->ids.size());
 					*offFlag = 1;
