@@ -40,6 +40,12 @@ namespace Mal0RP
 			std::uint32_t                 initCall;      // call InstallHook
 			std::uint32_t                 initSet;       // mov byte [rip+x], 1 (init, version check failed)
 			std::uint32_t                 serviceCheck;  // cmp byte [rip+x], 0 (picture service refusing while off)
+			// Its hook space (CommonLib trampoline), see GiveHookSpace. 0 = the build fits without help.
+			std::uint32_t                 trampolineOnce{ 0 };     // INIT_ONCE: set once the space is reserved
+			std::uint32_t                 trampolineOnceLea{ 0 };  // lea rsi, [rip+x] of it, in the reserving function
+			std::uint32_t                 trampoline{ 0 };         // the Trampoline object
+			std::uint32_t                 trampolineLea{ 0 };      // lea rax, [rip+x] of it, in its getter
+			std::uint32_t                 allocTrampoline{ 0 };    // AllocTrampoline(size, true)
 		};
 
 		constexpr std::array kBuilds{
@@ -54,10 +60,12 @@ namespace Mal0RP
 				0x29491E, 0x282250, 0x151D80, 0x152B57, 0x152B63, 0x152CDE, 0x15237F },
 			// sha256 27f9d34e...116ad366: 4.25.0's renderer code moved by +0x3810
 			Build{ "4.26.2", 0x2BD000, 0x6B1BE91B, kIdSites425, kStoredIdSites425, kOffsetSites425, 0x3810,
-				0x29B39A, 0x2872C0, 0x155590, 0x156367, 0x156373, 0x1564EE, 0x155B8F },
+				0x29B39A, 0x2872C0, 0x155590, 0x156367, 0x156373, 0x1564EE, 0x155B8F,
+				0x295468, 0x15F029, 0x295640, 0x167329, 0x15ECD0 },
 			// sha256 68186615...52dd5681: the same renderer code again, +0x11170 from 4.25.0
 			Build{ "4.28.11", 0x2CE000, 0x6B1D2108, kIdSites425, kStoredIdSites425, kOffsetSites425, 0x11170,
-				0x2AC03C, 0x297310, 0x162EF0, 0x163CC7, 0x163CD3, 0x163E4E, 0x1634EF },
+				0x2AC03C, 0x297310, 0x162EF0, 0x163CC7, 0x163CD3, 0x163E4E, 0x1634EF,
+				0x2A6088, 0x16C989, 0x2A62F0, 0x1769B9, 0x16C630 },
 		};
 
 		struct Expect
@@ -93,6 +101,20 @@ namespace Mal0RP
 			} };
 		}
 
+		// Same, for what GiveHookSpace relies on: where the trampoline and its INIT_ONCE are, and
+		// InstallHook reserving 0x80 bytes itself.
+		std::array<Expect, 4> ExpectedTrampoline(const Build& b)
+		{
+			const auto size = b.installHook + 0x9F;
+			const auto call = b.installHook + 0xA4;
+			return { {
+				{ b.trampolineOnceLea, WithValue({ 0x48, 0x8D, 0x35 }, 3, Rel32(b.trampolineOnceLea, 7, b.trampolineOnce)), 7, "hook space's INIT_ONCE" },
+				{ b.trampolineLea, WithValue({ 0x48, 0x8D, 0x05 }, 3, Rel32(b.trampolineLea, 7, b.trampoline)), 7, "hook space's object" },
+				{ size, { 0xB9, 0x80, 0x00, 0x00, 0x00 }, 5, "InstallHook's hook space size" },
+				{ call, WithValue({ 0xE8 }, 1, Rel32(call, 5, b.allocTrampoline)), 5, "InstallHook reserving hook space" },
+			} };
+		}
+
 		std::string Hex(const std::uint8_t* a_bytes, std::size_t a_count)
 		{
 			std::string out;
@@ -106,11 +128,19 @@ namespace Mal0RP
 		{
 			bool       ok = true;
 			const auto shift = a_build.siteShift;
-			for (const auto& e : Expected(a_build)) {
+			const auto check = [&](const Expect& e) {
 				const auto at = reinterpret_cast<const std::uint8_t*>(a_base + e.rva);
 				if (std::memcmp(at, e.bytes.data(), e.count) != 0) {
 					logger::error("Mal0.dll+{:X} ({}) is {}, expected {}", e.rva, e.what, Hex(at, e.count), Hex(e.bytes.data(), e.count));
 					ok = false;
+				}
+			};
+			for (const auto& e : Expected(a_build)) {
+				check(e);
+			}
+			if (a_build.trampolineOnce) {
+				for (const auto& e : ExpectedTrampoline(a_build)) {
+					check(e);
 				}
 			}
 			for (const auto& s : a_build.ids) {
@@ -142,6 +172,33 @@ namespace Mal0RP
 				}
 			}
 			return ok;
+		}
+
+		// Mal0.dll reserves hook space once; later requests are ignored. On 1.6.1170 its renderer asks
+		// first, for 0x80 bytes. On 1.5.97 the renderer is skipped, so the 0x40 asked for by the rest of
+		// the plugin is all there is: from 4.26.2 (its Lag hook) the renderer's hooks no longer fit and
+		// CommonLib closes the game ("Failed to handle allocation request"). Resetting the INIT_ONCE lets
+		// InstallHook's own request through, so its hooks get a new block. The hooks already in stay in
+		// the old block, which is SKSE's and is not freed.
+		bool HookSpaceIsAsExpected(std::uintptr_t a_base, const Build& a_build)
+		{
+			if (!a_build.trampolineOnce) {
+				return true;
+			}
+			const auto at = [&](std::size_t a_offset) { return *reinterpret_cast<const std::uint64_t*>(a_base + a_build.trampoline + a_offset); };
+			const auto once = *reinterpret_cast<const std::uint64_t*>(a_base + a_build.trampolineOnce);
+			const auto release = at(0x78), data = at(0x80), capacity = at(0x88), used = at(0x90);
+			logger::info("its hook space: {} of {} bytes used", used, capacity);
+			// 2 = INIT_ONCE complete. A release function would free the block its hooks are in.
+			return once == 2 && data != 0 && release == 0 && used <= capacity;
+		}
+
+		void GiveHookSpace(std::uintptr_t a_base, const Build& a_build)
+		{
+			if (a_build.trampolineOnce) {
+				*reinterpret_cast<volatile std::uint64_t*>(a_base + a_build.trampolineOnce) = 0;
+				logger::info("its renderer will reserve hook space of its own");
+			}
 		}
 
 		void Patch()
@@ -187,6 +244,10 @@ namespace Mal0RP
 				logger::error("Mal0.dll's renderer init never ran - nothing done");
 				return;
 			}
+			if (!HookSpaceIsAsExpected(base, *build)) {
+				logger::error("Mal0.dll's hook space is not as expected - nothing done");
+				return;
+			}
 
 			std::size_t written = 0;
 			for (const auto& s : build->ids) {
@@ -223,6 +284,7 @@ namespace Mal0RP
 				return;
 			}
 
+			GiveHookSpace(base, *build);
 			*offFlag = 0;
 			std::uint32_t code = 0;
 			const auto    install = reinterpret_cast<void (*)()>(base + build->installHook);

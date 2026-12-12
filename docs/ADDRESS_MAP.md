@@ -117,6 +117,25 @@ Structure offsets compiled into the DLL's renderer code. Among rendering classes
 - SE/AE ID table and offsets: https://github.com/alandtse/skyrim_vr_address_library (`se_ae.csv`, `offsets-1-5-97-0.csv`, `offsets-1-6-1170.0.csv`)
 - AE function names: https://github.com/meh321/AddressLibraryDatabase (`skyrimae.rename`)
 
+## Hook space (trampoline)
+
+Mal0.dll reserves its CommonLib trampoline once (`InitOnceBeginInitialize`); later `AllocTrampoline`
+calls are ignored. On 1.6.1170 InstallHook asks first, for 0x80 bytes. On 1.5.97 it is skipped, so the
+0x40 bytes asked for by the rest of the plugin are all there is. Each hook target takes 14 bytes:
+
+| Build | Rest of the plugin | InstallHook | Total | Fits 64 |
+|---|---|---|---|---|
+| 4.25.0 and older | 28 | 28 | 56 | yes |
+| 4.26.2, 4.28.11 | 42 (Lag hook added) | 28 | 70 | no: the game closes at startup |
+
+For those builds the patcher zeroes the INIT_ONCE before calling InstallHook, so its own 0x80 request
+goes through. The first block is SKSE's, has no release function and is left alone.
+
+| Build | INIT_ONCE | Trampoline object | AllocTrampoline |
+|---|---|---|---|
+| 4.26.2 | 0x295468 | 0x295640 | 0x15ECD0 |
+| 4.28.11 | 0x2A6088 | 0x2A62F0 | 0x16C630 |
+
 ## Supported builds
 
 | Build | TimeDateStamp | sha256 (start) | Sites | Off flag | Init-ran marker | InstallHook |
