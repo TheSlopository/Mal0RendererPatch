@@ -124,6 +124,7 @@ Structure offsets compiled into the DLL's renderer code. Among rendering classes
 | 4.20.0 | 0x6B16F1FF | 824d0487 | `IdSites.h` | 0x28EE9D | 0x27D240 | 0x14E870 |
 | 4.24.0 | 0x6B1A124B | 3711ac0c | `IdSites.h` +0x340 | 0x28EE4D | 0x27D200 | 0x14EBB0 |
 | 4.25.0 | 0x6B1B48D1 | 2e33f8da | `IdSites425.h` | 0x29491E | 0x282250 | 0x151D80 |
+| 4.26.2 | 0x6B1BE91B | 27f9d34e | `IdSites425.h` +0x3810 | 0x29B39A | 0x2872C0 | 0x155590 |
 
 **4.24.0**: the renderer region (0x13F000..0x150200 in 4.20.0) is the same code moved by +0x340: the
 same 85 Address Library IDs in the same order, the same renderer offsets, and instruction-for-
@@ -147,5 +148,10 @@ picture), so it was surveyed afresh with the same method:
 - the same 6 renderer offsets (a fresh survey of every non-stack displacement 0x1FB8..0x2A00);
 - a sweep of every ID-sized immediate in the whole DLL against 4.20.0: every other new value is a
   runtime SE/AE pair, a format-argument constant or data read as code.
+
+**4.26.2**: the renderer region (0x142000..0x153400 in 4.25.0) is the same code moved by +0x3810:
+instruction-for-instruction identical apart from rip-relative and branch displacements and one
+switch jump table, with the same 91 IDs and 6 renderer offsets. The only new Address Library IDs in
+the DLL are a runtime SE/AE pair (40436 / 41453), which needs no patch.
 
 Every patch site and check was verified against each file before release.

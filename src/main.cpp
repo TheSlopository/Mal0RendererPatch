@@ -52,6 +52,9 @@ namespace Mal0RP
 			// sha256 2e33f8da...1fd6e547: renderer code changed, surveyed afresh (IdSites425.h)
 			Build{ "4.25.0", 0x2B6000, 0x6B1B48D1, kIdSites425, kStoredIdSites425, kOffsetSites425, 0x000,
 				0x29491E, 0x282250, 0x151D80, 0x152B57, 0x152B63, 0x152CDE, 0x15237F },
+			// sha256 27f9d34e...116ad366: 4.25.0's renderer code moved by +0x3810
+			Build{ "4.26.2", 0x2BD000, 0x6B1BE91B, kIdSites425, kStoredIdSites425, kOffsetSites425, 0x3810,
+				0x29B39A, 0x2872C0, 0x155590, 0x156367, 0x156373, 0x1564EE, 0x155B8F },
 		};
 
 		struct Expect
