@@ -126,7 +126,7 @@ calls are ignored. On 1.6.1170 InstallHook asks first, for 0x80 bytes. On 1.5.97
 | Build | Rest of the plugin | InstallHook | Total | Fits 64 |
 |---|---|---|---|---|
 | 4.25.0 and older | 28 | 28 | 56 | yes |
-| 4.26.2, 4.28.11 | 42 (Lag hook added) | 28 | 70 | no: the game closes at startup |
+| 4.26.2, 4.28.11, 4.28.17 | 42 (Lag hook added) | 28 | 70 | no: the game closes at startup |
 
 For those builds the patcher zeroes the INIT_ONCE before calling InstallHook, so its own 0x80 request
 goes through. The first block is SKSE's, has no release function and is left alone.
@@ -135,6 +135,7 @@ goes through. The first block is SKSE's, has no release function and is left alo
 |---|---|---|---|
 | 4.26.2 | 0x295468 | 0x295640 | 0x15ECD0 |
 | 4.28.11 | 0x2A6088 | 0x2A62F0 | 0x16C630 |
+| 4.28.17 | 0x2AA1E8 | 0x2AA460 | 0x16E920 |
 
 ## Supported builds
 
@@ -145,6 +146,7 @@ goes through. The first block is SKSE's, has no release function and is left alo
 | 4.25.0 | 0x6B1B48D1 | 2e33f8da | `IdSites425.h` | 0x29491E | 0x282250 | 0x151D80 |
 | 4.26.2 | 0x6B1BE91B | 27f9d34e | `IdSites425.h` +0x3810 | 0x29B39A | 0x2872C0 | 0x155590 |
 | 4.28.11 | 0x6B1D2108 | 68186615 | `IdSites425.h` +0x11170 | 0x2AC03C | 0x297310 | 0x162EF0 |
+| 4.28.17 | 0x6B20631C | 4f941751 | `IdSites425.h` +0x13460 | 0x2B01FC | 0x29B360 | 0x1651E0 |
 
 **4.24.0**: the renderer region (0x13F000..0x150200 in 4.20.0) is the same code moved by +0x340: the
 same 85 Address Library IDs in the same order, the same renderer offsets, and instruction-for-
@@ -177,5 +179,9 @@ the DLL are a runtime SE/AE pair (40436 / 41453), which needs no patch.
 **4.28.11**: the same renderer code once more, +0x11170 from 4.25.0 (+0xD960 from 4.26.2), with the
 same 91 IDs and 6 renderer offsets. New IDs elsewhere in the DLL are all runtime SE/AE pairs
 (22289 / 22769, 230692 / 187407, 514417 / 400564), which need no patch.
+
+**4.28.17**: the same renderer code once more, +0x13460 from 4.25.0 (+0x22F0 from 4.28.11), with the
+same 91 IDs and 6 renderer offsets, and the same 70 bytes of hooks. New IDs elsewhere in the DLL are a
+runtime SE/AE pair (37588 / 38538), which needs no patch.
 
 Every patch site and check was verified against each file before release.
