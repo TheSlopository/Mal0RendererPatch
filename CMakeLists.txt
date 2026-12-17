@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.24)
 
 project(
 	Mal0RendererPatch
-	VERSION 0.5.3
+	VERSION 0.6.0
 	LANGUAGES CXX
 )
 

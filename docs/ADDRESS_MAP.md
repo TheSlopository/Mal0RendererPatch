@@ -126,7 +126,7 @@ calls are ignored. On 1.6.1170 InstallHook asks first, for 0x80 bytes. On 1.5.97
 | Build | Rest of the plugin | InstallHook | Total | Fits 64 |
 |---|---|---|---|---|
 | 4.25.0 and older | 28 | 28 | 56 | yes |
-| 4.26.2, 4.28.11, 4.28.17, 4.28.21 | 42 (Lag hook added) | 28 | 70 | no: the game closes at startup |
+| 4.26.2 to 4.30.0 | 42 (Lag hook added) | 28 | 70 | no: the game closes at startup |
 
 For those builds the patcher zeroes the INIT_ONCE before calling InstallHook, so its own 0x80 request
 goes through. The first block is SKSE's, has no release function and is left alone.
@@ -137,6 +137,7 @@ goes through. The first block is SKSE's, has no release function and is left alo
 | 4.28.11 | 0x2A6088 | 0x2A62F0 | 0x16C630 |
 | 4.28.17 | 0x2AA1E8 | 0x2AA460 | 0x16E920 |
 | 4.28.21 | 0x2AD928 | 0x2ADBA0 | 0x1706B0 |
+| 4.30.0 | 0x2B3CF8 | 0x2B3F50 | 0x174C70 |
 
 ## Supported builds
 
@@ -149,6 +150,7 @@ goes through. The first block is SKSE's, has no release function and is left alo
 | 4.28.11 | 0x6B1D2108 | 68186615 | `IdSites425.h` +0x11170 | 0x2AC03C | 0x297310 | 0x162EF0 |
 | 4.28.17 | 0x6B20631C | 4f941751 | `IdSites425.h` +0x13460 | 0x2B01FC | 0x29B360 | 0x1651E0 |
 | 4.28.21 | 0x6B231B46 | 402d6867 | `IdSites425.h` +0x151F0 | 0x2B398C | 0x29E370 | 0x166F70 |
+| 4.30.0 | 0x6B243E0B | 0d72ca78 | `IdSites425.h` +0x18E70 | 0x2BDD5E | 0x2A4430 | 0x16ABF0 |
 
 **4.24.0**: the renderer region (0x13F000..0x150200 in 4.20.0) is the same code moved by +0x340: the
 same 85 Address Library IDs in the same order, the same renderer offsets, and instruction-for-
@@ -190,5 +192,10 @@ runtime SE/AE pair (37588 / 38538), which needs no patch.
 same 91 IDs and 6 renderer offsets, and the same 70 bytes of hooks. New IDs elsewhere in the DLL are
 runtime SE/AE pairs (12176 / 12315, 15833 / 16072, 66859 / 68115, 66977 / 68234, 66983 / 68240,
 186711 / 229553), which need no patch.
+
+**4.30.0**: the same renderer code once more, +0x18E70 from 4.25.0 (+0x3C80 from 4.28.21), with the
+same 91 IDs and 6 renderer offsets, and the same 70 bytes of hooks. No new Address Library IDs
+anywhere in the DLL (the new ID-sized numbers are jump tables, flag masks and a `std::format`
+argument descriptor).
 
 Every patch site and check was verified against each file before release.
