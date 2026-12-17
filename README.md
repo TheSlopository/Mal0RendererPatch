@@ -26,7 +26,7 @@ was checked.
 - Skyrim SE 1.5.97
 - SKSE64
 - Address Library for SKSE Plugins
-- UBE Mal0 Follower with Mal0.dll 4.20.0, 4.24.0, 4.25.0, 4.26.2, 4.28.11 or 4.28.17
+- UBE Mal0 Follower with Mal0.dll 4.20.0 to 4.28.21 (builds 4.20.0, 4.24.0, 4.25.0, 4.26.2, 4.28.11, 4.28.17 and 4.28.21)
 
 ## Install
 
