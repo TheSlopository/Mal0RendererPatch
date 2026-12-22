@@ -12,6 +12,7 @@
 
 #include "IdSites.h"
 #include "IdSites425.h"
+#include "Log.h"
 #include "Win.h"
 
 namespace Mal0RP
@@ -46,6 +47,15 @@ namespace Mal0RP
 			std::uint32_t                 trampoline{ 0 };         // the Trampoline object
 			std::uint32_t                 trampolineLea{ 0 };      // lea rax, [rip+x] of it, in its getter
 			std::uint32_t                 allocTrampoline{ 0 };    // AllocTrampoline(size, true)
+			// A function in the middle changed size: sites from lateFrom on moved by lateShift instead.
+			std::uint32_t                 lateFrom{ 0xFFFFFFFF };
+			std::uint32_t                 lateShift{ 0 };
+
+			// where a surveyed site is in this build
+			constexpr std::uint32_t At(std::uint32_t a_rva) const
+			{
+				return a_rva + (a_rva >= lateFrom ? lateShift : siteShift);
+			}
 		};
 
 		constexpr std::array kBuilds{
@@ -78,6 +88,11 @@ namespace Mal0RP
 			Build{ "4.30.0", 0x2E1000, 0x6B243E0B, kIdSites425, kStoredIdSites425, kOffsetSites425, 0x18E70,
 				0x2BDD5E, 0x2A4430, 0x16ABF0, 0x16B9C7, 0x16B9D3, 0x16BB4E, 0x16B1EF,
 				0x2B3CF8, 0x174FE9, 0x2B3F50, 0x17EFB9, 0x174C70 },
+			// sha256 c524f42b...125b93d4: the picture-file function (4.25.0's 0x14E130, no sites in it)
+			// got 0xE0 shorter; the rest is the same code, +0x24890 before it and +0x247B0 after it
+			Build{ "4.36.0", 0x2F0000, 0x6B2A5967, kIdSites425, kStoredIdSites425, kOffsetSites425, 0x24890,
+				0x2CD1D9, 0x2B33E0, 0x176530, 0x177307, 0x177313, 0x17748E, 0x176B2F,
+				0x2C2FF8, 0x180879, 0x2C3280, 0x18A789, 0x180500, 0x14E130, 0x247B0 },
 		};
 
 		struct Expect
@@ -139,7 +154,6 @@ namespace Mal0RP
 		bool Verify(std::uintptr_t a_base, const Build& a_build)
 		{
 			bool       ok = true;
-			const auto shift = a_build.siteShift;
 			const auto check = [&](const Expect& e) {
 				const auto at = reinterpret_cast<const std::uint8_t*>(a_base + e.rva);
 				if (std::memcmp(at, e.bytes.data(), e.count) != 0) {
@@ -156,30 +170,30 @@ namespace Mal0RP
 				}
 			}
 			for (const auto& s : a_build.ids) {
-				const auto    at = reinterpret_cast<const std::uint8_t*>(a_base + s.rva + shift);
+				const auto    at = reinterpret_cast<const std::uint8_t*>(a_base + a_build.At(s.rva));
 				std::uint32_t id = 0;
 				std::memcpy(&id, at + 1, sizeof(id));
 				if (at[0] != 0xBA || id != s.ae) {
-					logger::error("Mal0.dll+{:X}: expected mov edx, {} - found {}", s.rva + shift, s.ae, Hex(at, 5));
+					logger::error("Mal0.dll+{:X}: expected mov edx, {} - found {}", a_build.At(s.rva), s.ae, Hex(at, 5));
 					ok = false;
 				}
 			}
 			for (const auto& s : a_build.storedIds) {
-				const auto    at = reinterpret_cast<const std::uint8_t*>(a_base + s.rva + shift);
+				const auto    at = reinterpret_cast<const std::uint8_t*>(a_base + a_build.At(s.rva));
 				std::uint32_t id = 0;
 				std::memcpy(&id, at + s.immAt, sizeof(id));
 				const bool rspForm = s.immAt == 5 && at[2] == 0x44 && at[3] == 0x24;
 				const bool rbpForm = s.immAt == 4 && at[2] == 0x45;
 				if (at[0] != 0x48 || at[1] != 0xC7 || !(rspForm || rbpForm) || id != s.ae) {
-					logger::error("Mal0.dll+{:X}: expected mov qword [rsp/rbp+x], {} - found {}", s.rva + shift, s.ae, Hex(at, s.immAt + 4));
+					logger::error("Mal0.dll+{:X}: expected mov qword [rsp/rbp+x], {} - found {}", a_build.At(s.rva), s.ae, Hex(at, s.immAt + 4));
 					ok = false;
 				}
 			}
 			for (const auto& s : a_build.offsets) {
 				std::uint32_t disp = 0;
-				std::memcpy(&disp, reinterpret_cast<const void*>(a_base + s.rva + shift), sizeof(disp));
+				std::memcpy(&disp, reinterpret_cast<const void*>(a_base + a_build.At(s.rva)), sizeof(disp));
 				if (disp != s.ae) {
-					logger::error("Mal0.dll+{:X}: expected renderer offset {:X} - found {:X}", s.rva + shift, s.ae, disp);
+					logger::error("Mal0.dll+{:X}: expected renderer offset {:X} - found {:X}", a_build.At(s.rva), s.ae, disp);
 					ok = false;
 				}
 			}
@@ -248,7 +262,6 @@ namespace Mal0RP
 			}
 
 			const auto base = mal0->base;
-			const auto shift = build->siteShift;
 			const auto initRan = *reinterpret_cast<const std::uintptr_t*>(base + build->initRanMarker) != 0;
 			const auto offFlag = reinterpret_cast<volatile std::uint8_t*>(base + build->offFlag);
 			logger::info("its renderer init has {}run; off flag {}", initRan ? "" : "NOT ", static_cast<int>(*offFlag));
@@ -263,16 +276,16 @@ namespace Mal0RP
 
 			std::size_t written = 0;
 			for (const auto& s : build->ids) {
-				if (!Win::Write(base + s.rva + shift + 1, &s.se, sizeof(s.se))) {
-					logger::critical("could not write Mal0.dll+{:X} after {} of {} sites - its renderer stays off", s.rva + shift, written, build->ids.size());
+				if (!Win::Write(base + build->At(s.rva) + 1, &s.se, sizeof(s.se))) {
+					logger::critical("could not write Mal0.dll+{:X} after {} of {} sites - its renderer stays off", build->At(s.rva), written, build->ids.size());
 					*offFlag = 1;
 					return;
 				}
 				++written;
 			}
 			for (const auto& s : build->storedIds) {
-				if (!Win::Write(base + s.rva + shift + s.immAt, &s.se, sizeof(s.se))) {
-					logger::critical("could not write Mal0.dll+{:X} after {} IDs - its renderer stays off", s.rva + shift, written);
+				if (!Win::Write(base + build->At(s.rva) + s.immAt, &s.se, sizeof(s.se))) {
+					logger::critical("could not write Mal0.dll+{:X} after {} IDs - its renderer stays off", build->At(s.rva), written);
 					*offFlag = 1;
 					return;
 				}
@@ -282,8 +295,8 @@ namespace Mal0RP
 
 			written = 0;
 			for (const auto& s : build->offsets) {
-				if (!Win::Write(base + s.rva + shift, &s.se, sizeof(s.se))) {
-					logger::critical("could not write Mal0.dll+{:X} after {} of {} offsets - its renderer stays off", s.rva + shift, written, build->offsets.size());
+				if (!Win::Write(base + build->At(s.rva), &s.se, sizeof(s.se))) {
+					logger::critical("could not write Mal0.dll+{:X} after {} of {} offsets - its renderer stays off", build->At(s.rva), written, build->offsets.size());
 					*offFlag = 1;
 					return;
 				}
@@ -324,7 +337,8 @@ namespace Mal0RP
 
 SKSE_PLUGIN_LOAD(const SKSE::LoadInterface* a_skse)
 {
-	SKSE::Init(a_skse);
+	SKSE::Init(a_skse, { .log = false });
+	Mal0RP::Log::Open();
 	logger::info("Mal0RendererPatch {} ({}) on game {}", MAL0RP_VERSION, MAL0RP_BUILD, REL::Module::get().version().string());
 
 	const auto messaging = SKSE::GetMessagingInterface();
