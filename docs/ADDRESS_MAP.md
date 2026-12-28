@@ -126,7 +126,7 @@ calls are ignored. On 1.6.1170 InstallHook asks first, for 0x80 bytes. On 1.5.97
 | Build | Rest of the plugin | InstallHook | Total | Fits 64 |
 |---|---|---|---|---|
 | 4.25.0 and older | 28 | 28 | 56 | yes |
-| 4.26.2 to 4.36.2 | 42 (Lag hook added) | 28 | 70 | no: the game closes at startup |
+| 4.26.2 to 4.37.0 | 42 (Lag hook added) | 28 | 70 | no: the game closes at startup |
 
 For those builds the patcher zeroes the INIT_ONCE before calling InstallHook, so its own 0x80 request
 goes through. The first block is SKSE's, has no release function and is left alone.
@@ -140,6 +140,7 @@ goes through. The first block is SKSE's, has no release function and is left alo
 | 4.30.0 | 0x2B3CF8 | 0x2B3F50 | 0x174C70 |
 | 4.36.0 | 0x2C2FF8 | 0x2C3280 | 0x180500 |
 | 4.36.2 | 0x2C3038 | 0x2C32C0 | 0x180A40 |
+| 4.37.0 | 0x2D5838 | 0x2D5AC0 | 0x18CE20 |
 
 ## Supported builds
 
@@ -155,6 +156,7 @@ goes through. The first block is SKSE's, has no release function and is left alo
 | 4.30.0 | 0x6B243E0B | 0d72ca78 | `IdSites425.h` +0x18E70 | 0x2BDD5E | 0x2A4430 | 0x16ABF0 |
 | 4.36.0 | 0x6B2A5967 | c524f42b | `IdSites425.h` +0x24890, from 0x14E130 on +0x247B0 | 0x2CD1D9 | 0x2B33E0 | 0x176530 |
 | 4.36.2 | 0x6B2B4E63 | 24831b3d | `IdSites425.h` +0x24DD0, from 0x14E130 on +0x24CF0 | 0x2CD219 | 0x2B3410 | 0x176A70 |
+| 4.37.0 | 0x6B31A03C | 25031a63 | `IdSites437.h` | 0x2DFB09 | 0x2C4510 | 0x182E80 |
 
 **4.24.0**: the renderer region (0x13F000..0x150200 in 4.20.0) is the same code moved by +0x340: the
 same 85 Address Library IDs in the same order, the same renderer offsets, and instruction-for-
@@ -210,5 +212,10 @@ New IDs elsewhere are runtime SE/AE pairs (12204 / 12332, 36407 / 37401, 37618 /
 523657 / 410196, 523928 / 410508, 524907 / 411393), which need no patch.
 
 **4.36.2**: the same renderer code as 4.36.0, moved by +0x540. Same IDs, offsets and hooks.
+
+**4.37.0**: two renderer functions were recompiled (0x168120 and 0x173710 in 4.36.2; 0x174610 and
+0x17FBF0 here). The first now builds two of its IDs in memory (388819 and 411393) instead of passing
+them in `edx`: 86 `mov edx` sites + 5 stored ones, still 91 in all. The same IDs, the same structure
+offsets, 6 renderer offsets and 70 bytes of hooks. The rest is the same code, moved by three amounts.
 
 Every patch site and check was verified against each file before release.

@@ -12,6 +12,7 @@
 
 #include "IdSites.h"
 #include "IdSites425.h"
+#include "IdSites437.h"
 #include "Log.h"
 #include "Win.h"
 
@@ -97,6 +98,10 @@ namespace Mal0RP
 			Build{ "4.36.2", 0x2F0000, 0x6B2B4E63, kIdSites425, kStoredIdSites425, kOffsetSites425, 0x24DD0,
 				0x2CD219, 0x2B3410, 0x176A70, 0x177847, 0x177853, 0x1779CE, 0x17706F,
 				0x2C3038, 0x180DB9, 0x2C32C0, 0x18ACC9, 0x180A40, 0x14E130, 0x24CF0 },
+			// sha256 25031a63...abf304f4: two renderer functions recompiled, own site list
+			Build{ "4.37.0", 0x304000, 0x6B31A03C, kIdSites437, kStoredIdSites437, kOffsetSites437, 0x000,
+				0x2DFB09, 0x2C4510, 0x182E80, 0x183C57, 0x183C63, 0x183DDE, 0x18347F,
+				0x2D5838, 0x18D199, 0x2D5AC0, 0x197059, 0x18CE20 },
 		};
 
 		struct Expect
